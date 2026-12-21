@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Libro desde Google Drive</title>
+<style>
+__ESTILOS_EXISTENTES__
+/* Libro virtual: solo se mantienen en el DOM las páginas visibles. */
+#pageTitle{overflow-wrap:anywhere}
+.link-form{display:flex;gap:8px;flex-wrap:wrap}
+.link-form input{flex:1;min-width:180px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:13px var(--mono)}
+.link-form label{width:100%;font-weight:700}
+.viewer-empty{display:flex;align-items:center;justify-content:center;min-height:180px;text-align:center;color:var(--muted)}
+.viewer-empty[hidden]{display:none}
+.book-stage{min-height:300px}
+.v3-book{width:min(1060px,94%);aspect-ratio:1.53;display:flex;position:relative;perspective:2200px;filter:drop-shadow(0 24px 28px rgba(0,0,0,.45));touch-action:pan-y}
+.v3-side{width:50%;height:100%;overflow:hidden;background:var(--paper);display:flex;align-items:center;justify-content:center;position:relative;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.v3-side.left{box-shadow:inset -14px 0 24px rgba(0,0,0,.12),inset 0 0 0 1px rgba(0,0,0,.12)}
+.v3-side.right{box-shadow:inset 14px 0 24px rgba(0,0,0,.12),inset 0 0 0 1px rgba(0,0,0,.12)}
+.v3-side img{width:100%;height:100%;object-fit:contain;display:block}
+.v3-cover{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8%;text-align:center;color:#3b332a;background:radial-gradient(circle at 50% 20%,rgba(255,255,255,.75),transparent 55%),linear-gradient(135deg,#f1e9d8,#d9cdb6)}
+.v3-cover strong{font:700 clamp(.9rem,1.6vw,1.35rem)/1.2 var(--serif);max-width:100%;overflow-wrap:anywhere}
+.v3-cover small{margin-top:10px;color:#6b5c49}
+.v3-placeholder{padding:18px;text-align:center;color:#6b5c49;font-size:13px;overflow-wrap:anywhere}
+.v3-turn-next .right{transform-origin:left center;animation:v3-next .35s ease-out}
+.v3-turn-prev .left{transform-origin:right center;animation:v3-prev .35s ease-out}
+@keyframes v3-next{from{transform:rotateY(-50deg);filter:brightness(.8)}to{transform:rotateY(0);filter:none}}
+@keyframes v3-prev{from{transform:rotateY(50deg);filter:brightness(.8)}to{transform:rotateY(0);filter:none}}
+.v3-book.single{width:min(520px,90%);aspect-ratio:.7677}
+.v3-book.single .v3-side.left{display:none}
+.v3-book.single .v3-side.right{width:100%}
+.diag-line{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+@media(max-width:820px){.v3-book{width:min(480px,96%)}.link-form .btn{flex:1}}
+@media(prefers-reduced-motion:reduce){.v3-side{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="card">
+    <span class="kicker">Control</span>
+    <div class="link-form" id="linkForm">
+      <label for="linkInput">Enlace de Drive</label>
+      <input id="linkInput" type="text" autocomplete="off" spellcheck="false" placeholder="https://drive.google.com/file/d/…/view">
+      <button class="btn primary" id="loadBtn" type="button">Cargar</button>
+    </div>
+    <p class="hint">Usa un PDF público de Google Drive. El enlace se envía a un intermediario público para obtener sus páginas; no incluyas documentos confidenciales.</p>
+  </section>
+
+  <header class="hero">
+    <span class="kicker">Drive → libro hojeable</span>
+    <h1 id="pageTitle">Libro desde Google Drive</h1>
+    <p class="lede">Visor oficial y libro de páginas que se voltean.</p>
+    <div class="hero-meta"><span class="badge" id="heroPages">Sin documento</span><span class="badge">PDF público</span></div>
+    <div class="hero-actions">
+      <button class="btn primary" id="themeBtn" type="button">◐ Modo oscuro</button>
+      <a class="btn" id="openDrive" target="_blank" rel="noopener noreferrer" hidden>Abrir en Drive ↗</a>
+      <a class="btn ghost" href="#libro">Ir al libro ↓</a>
+    </div>
+  </header>
+
+  <section class="card" aria-labelledby="viewerTitle">
+    <div class="card-head"><div><span class="kicker">Fuente oficial</span><h2 id="viewerTitle">Visor de Google Drive</h2></div>
+      <a class="btn small" id="openDrive2" target="_blank" rel="noopener noreferrer" hidden>Abrir en pestaña ↗</a></div>
+    <div id="viewerEmpty" class="viewer-empty">Carga un enlace para mostrar el visor.</div>
+    <div class="iframe-wrap" id="iframeWrap" hidden><iframe id="driveFrame" title="Visor oficial de Google Drive" allow="fullscreen" referrerpolicy="no-referrer" credentialless></iframe></div>
+    <div class="sandbox-note" id="sandboxNote" hidden>El visor de Google no puede ejecutarse con las restricciones de este editor. Abre el enlace de Drive fuera del editor; el libro se carga por separado.</div>
+  </section>
+
+  <section class="card book-card" id="libro" aria-labelledby="bookTitle">
+    <div class="card-head"><div><span class="kicker">Lectura</span><h2 id="bookTitle">Libro de páginas que se voltean</h2></div>
+      <div class="badges"><span class="badge" id="sourceBadge">Esperando enlace</span><span class="badge" id="pageBadge">Sin páginas</span></div></div>
+    <div class="statusbar info" id="statusBar" role="status" aria-live="polite"><span class="sdot"></span><span id="statusText">Pega un enlace público para empezar.</span><span class="progress-wrap" id="progressWrap"><span id="progressBar"></span></span></div>
+    <div class="book-stage" id="stage" aria-label="Libro hojeable: arrastra horizontalmente o usa los botones">
+      <div class="v3-book" id="book" role="region" aria-label="Libro"><div class="v3-side left" id="leftPage"></div><div class="v3-side right" id="rightPage"></div></div>
+    </div>
+    <div class="controls"><button class="btn" id="prevBtn" type="button" disabled>◀ Anterior</button>
+      <div class="slider-wrap"><input id="pageSlider" type="range" min="1" max="1" value="1" disabled aria-label="Ir a una página"><span id="pageLabel">Sin páginas</span></div>
+      <button class="btn primary" id="nextBtn" type="button" disabled>Siguiente ▶</button></div>
+    <p class="hint">Arrastra o usa los botones y las flechas del teclado. En escritorio se ven dos páginas; en móvil, una.</p>
+    <div class="error-box" id="errorBox" hidden><strong id="errorTitle"></strong><span id="errorDetail"></span><div class="row"><button class="btn small" id="errorRetry" type="button">Reintentar</button><a class="btn small" id="errorDrive" target="_blank" rel="noopener noreferrer">Abrir en Drive ↗</a></div></div>
+  </section>
+
+  <details class="card diag" id="diag" open><summary>Diagnóstico</summary>
+    <div class="diag-body"><div class="diag-grid">
+      <div class="diag-item"><b>Archivo</b><span id="diagId">—</span></div>
+      <div class="diag-item"><b>Fuente</b><span id="diagSource">—</span></div>
+      <div class="diag-item"><b>Páginas cargadas</b><span id="diagPages">—</span></div>
+      <div class="diag-item"><b>Tiempos</b><span id="diagTime">—</span></div>
+    </div><p class="diag-line">Se intenta con varios intermediarios gratuitos. Si dejan de estar disponibles se muestra un error y puedes abrir el visor oficial.</p><pre id="diagLog" aria-label="Registro de diagnóstico"></pre></div>
+  </details>
+  <footer>Documento público · Las páginas se obtienen en vivo · HTML, CSS y JavaScript</footer>
+</div>
+<script>
+__CODIGO_APLICACION__
+</script>
+</body>
+</html>

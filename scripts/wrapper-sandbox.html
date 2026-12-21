@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Prueba: iframe sandbox + srcdoc</title>
+<style>html,body{margin:0;background:#111}iframe{display:block;width:100%;height:100vh;border:0}</style></head>
+<body>
+<iframe id="f" sandbox="allow-scripts" title="Libro en iframe aislado"></iframe>
+<script>
+fetch('/libro.html').then(function(r){return r.text();}).then(function(t){
+  document.getElementById('f').srcdoc = t;
+}).catch(function(e){ document.body.textContent = 'ERROR: ' + e; });
+</script>
+</body>
+</html>

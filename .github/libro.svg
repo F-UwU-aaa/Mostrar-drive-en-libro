@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-labelledby="title">
+  <title id="title">Libro abierto con un marcapáginas dorado</title>
+  <rect width="120" height="120" rx="28" fill="#103c40"/>
+  <path d="M15 39q23-2 45 11 22-13 45-11v52q-23-3-45 7-22-10-45-7Z" fill="#30b7a3"/>
+  <path d="M22 30q22 0 38 12v49Q43 80 22 81Z" fill="#fffaf0"/>
+  <path d="M98 30q-22 0-38 12v49q17-11 38-10Z" fill="#abe5db"/>
+  <path d="M60 42Q69 26 88 21v49Q70 76 60 91Z" fill="#fffaf0"/>
+  <path d="M31 30.8q5 .8 11 2.7V58l-5.5-5.8L31 55Z" fill="#faad38"/>
+  <path d="M60 43v47" stroke="#103c40" stroke-opacity=".18" stroke-width="2"/>
+</svg>

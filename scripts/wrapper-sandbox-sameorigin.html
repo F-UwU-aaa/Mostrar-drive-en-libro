@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Prueba sandbox allow-same-origin</title>
+<style>html,body{margin:0}iframe{display:block;width:100%;height:100vh;border:0}</style></head>
+<body>
+<iframe id="f" sandbox="allow-scripts allow-same-origin"></iframe>
+<script>
+fetch('/libro.html').then(r=>r.text()).then(t=>{document.getElementById('f').srcdoc=t;});
+</script>
+</body></html>

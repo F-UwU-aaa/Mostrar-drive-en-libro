@@ -1,0 +1,871 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Libro desde Google Drive</title>
+<style>
+
+[hidden]{display:none!important}
+/* ============ Tokens ============ */
+:root{
+  --bg:#f5f1e8;
+  --bg-2:#ece5d7;
+  --card:#fffdf8;
+  --card-2:#fbf7ee;
+  --ink:#1d292d;
+  --muted:#667276;
+  --line:#dcd3c2;
+  --accent:#0b6b5e;
+  --accent-2:#9a6414;
+  --accent-soft:#e2f0eb;
+  --danger:#a9271f;
+  --danger-soft:#fbe9e7;
+  --warn:#8a5a00;
+  --warn-soft:#fbf0d9;
+  --ok:#0b6b5e;
+  --ok-soft:#e2f0eb;
+  --stage-1:#3b3a36;
+  --stage-2:#23262a;
+  --stage-3:#171a1d;
+  --paper:#fffefb;
+  --shadow:0 18px 45px rgba(29,41,45,.13);
+  --shadow-soft:0 8px 24px rgba(29,41,45,.08);
+  --radius:18px;
+  --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+[data-theme="dark"]{
+  --bg:#11161a;
+  --bg-2:#182026;
+  --card:#182127;
+  --card-2:#1d282f;
+  --ink:#e7eef0;
+  --muted:#9aa8ad;
+  --line:#2d3b42;
+  --accent:#6fc7b4;
+  --accent-2:#e0b36a;
+  --accent-soft:#173a35;
+  --danger:#ff9a8f;
+  --danger-soft:#3a1d1b;
+  --warn:#f0c674;
+  --warn-soft:#352b18;
+  --ok:#7fd6c2;
+  --ok-soft:#173a35;
+  --stage-1:#2b2c29;
+  --stage-2:#1a1d20;
+  --stage-3:#0e1012;
+  --paper:#f7f2e7;
+  --shadow:0 18px 45px rgba(0,0,0,.35);
+  --shadow-soft:0 8px 24px rgba(0,0,0,.22);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:15px/1.55 var(--sans);
+  -webkit-font-smoothing:antialiased;
+  transition:background .25s ease,color .25s ease;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(1100px 560px at 50% -8%,rgba(255,255,255,.65),transparent 62%),
+    radial-gradient(900px 500px at 100% 100%,rgba(11,107,94,.06),transparent 60%);
+}
+[data-theme="dark"] body::before{
+  background:
+    radial-gradient(1100px 560px at 50% -8%,rgba(111,199,180,.08),transparent 62%),
+    radial-gradient(900px 500px at 100% 100%,rgba(111,199,180,.05),transparent 60%);
+}
+.wrap{max-width:1180px;margin:0 auto;padding:30px 18px 64px}
+.kicker{
+  display:inline-block;font:700 10.5px/1 var(--mono);letter-spacing:.18em;
+  text-transform:uppercase;color:var(--accent);
+}
+h1,h2,h3,p{margin-top:0}
+h1{
+  font:700 clamp(1.55rem,3.5vw,2.6rem)/1.1 var(--serif);
+  letter-spacing:-.025em;margin:.45rem 0 .6rem;max-width:940px;
+}
+.hero{padding:6px 2px 2px}
+.hero .lede{max-width:760px;color:var(--muted);font-size:1.02rem;margin-bottom:0}
+.hero-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.hero-meta{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow-soft);padding:16px;margin:18px 0;
+}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.card-head h2{font:700 1.06rem/1.2 var(--sans);margin:.2rem 0 0;letter-spacing:-.01em}
+.badges{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.badge{
+  display:inline-flex;align-items:center;gap:5px;font:700 10.5px/1 var(--sans);
+  padding:6px 9px;border-radius:999px;border:1px solid var(--line);
+  background:var(--bg-2);color:var(--muted);white-space:nowrap;
+}
+.badge.ok{color:var(--ok);border-color:var(--ok);background:var(--ok-soft)}
+.badge.warn{color:var(--warn);border-color:var(--warn);background:var(--warn-soft)}
+.badge.err{color:var(--danger);border-color:var(--danger);background:var(--danger-soft)}
+.badge .dot{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
+.btn{
+  appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);
+  border-radius:10px;padding:8px 12px;font:700 12.5px/1 var(--sans);cursor:pointer;
+  text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  transition:transform .16s ease,border-color .16s ease,background .16s ease,color .16s ease;
+  min-height:36px;
+}
+.btn:hover{transform:translateY(-1px);border-color:var(--accent);color:var(--accent)}
+.btn:active{transform:translateY(0)}
+.btn:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{color:#fff;filter:brightness(1.06)}
+.btn.ghost{background:transparent}
+.btn.small{padding:6px 9px;font-size:11.5px;min-height:30px}
+.btn:disabled{opacity:.38;cursor:not-allowed;transform:none;border-color:var(--line);color:var(--muted)}
+.icon-btn{width:38px;height:38px;padding:0;border-radius:50%}
+.note{color:var(--muted);font-size:12.5px;margin:10px 2px 0}
+.note a{color:var(--accent)}
+/* ============ Visor ============ */
+.iframe-wrap{
+  position:relative;width:100%;height:clamp(390px,58vh,620px);border-radius:14px;
+  overflow:hidden;background:#202124;border:1px solid var(--line);
+}
+.iframe-wrap iframe{width:100%;height:100%;border:0;display:block;background:#202124}
+.iframe-skeleton{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#26282b,#1b1d1f);color:#cfd5d8;font-size:13px;
+  gap:10px;transition:opacity .35s ease;
+}
+.iframe-skeleton.gone{opacity:0;pointer-events:none}
+.spinner{
+  width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.25);
+  border-top-color:#fff;animation:spin .8s linear infinite;display:inline-block;flex:0 0 auto;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.viewer-fallback{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#202124}
+.viewer-fallback img{display:block;width:100%;height:auto;max-height:620px;object-fit:cover;object-position:top center}
+.viewer-fallback .fallback-tag{
+  position:absolute;left:10px;top:10px;background:rgba(0,0,0,.72);color:#fff;
+  font:700 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;
+  padding:7px 9px;border-radius:999px;backdrop-filter:blur(6px);
+}
+.viewer-fallback .fallback-open{
+  position:absolute;right:10px;bottom:10px;background:rgba(255,255,255,.94);color:#1d292d;
+}
+.sandbox-note{
+  margin-top:10px;padding:10px 12px;border-radius:11px;border:1px solid var(--warn);
+  background:var(--warn-soft);color:var(--warn);font-size:12.5px;
+}
+/* ============ Libro ============ */
+.book-card{overflow:hidden}
+.statusbar{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:30px;
+  padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card-2);
+  color:var(--muted);font-size:12px;margin-bottom:12px;
+}
+.statusbar .sdot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex:0 0 auto}
+.statusbar.ok .sdot{background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
+.statusbar.warn .sdot{background:var(--warn);box-shadow:0 0 0 3px var(--warn-soft)}
+.statusbar.err .sdot{background:var(--danger);box-shadow:0 0 0 3px var(--danger-soft)}
+.statusbar.info .sdot{background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+#statusText{flex:1;min-width:180px}
+.progress-wrap{width:130px;height:6px;border-radius:99px;background:var(--bg-2);overflow:hidden;display:none}
+.progress-wrap.on{display:block}
+#progressBar{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .2s ease}
+.book-stage{
+  position:relative;display:flex;align-items:center;justify-content:center;
+  padding:28px 14px;border-radius:16px;overflow:hidden;
+  background:
+    radial-gradient(ellipse at 50% 18%,var(--stage-1) 0%,var(--stage-2) 55%,var(--stage-3) 100%);
+  box-shadow:inset 0 0 90px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.04);
+  min-height:300px;touch-action:pan-y;user-select:none;-webkit-user-select:none;
+  transition:transform .18s ease;
+}
+.book-stage::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 120%,rgba(0,0,0,.55),transparent 62%);
+}
+.book-stage.drag-left .book{transform:translateX(-5px) rotateY(1.2deg)}
+.book-stage.drag-right .book{transform:translateX(5px) rotateY(-1.2deg)}
+.book{
+  position:relative;width:min(1120px,94%);aspect-ratio:1.536;perspective:2400px;
+  transform-style:preserve-3d;transition:transform .18s ease;
+  filter:drop-shadow(0 26px 30px rgba(0,0,0,.48));
+}
+.book.single{width:min(520px,90%);aspect-ratio:.7677;filter:drop-shadow(0 22px 26px rgba(0,0,0,.5))}
+.book-bg{
+  position:absolute;inset:0;border-radius:6px;
+  background:linear-gradient(90deg,#3b2f28 0%,#2a211c 48%,#241c18 52%,#3b2f28 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),inset 0 0 45px rgba(0,0,0,.6);
+}
+.inside{
+  position:absolute;top:0;bottom:0;width:50%;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:7% 8%;text-align:center;
+  color:#3b332a;background:
+    radial-gradient(circle at 50% 20%,rgba(255,255,255,.75),transparent 55%),
+    linear-gradient(135deg,#f1e9d8,#d9cdb6);
+}
+.inside.left{left:0;border-radius:6px 0 0 6px;box-shadow:inset -22px 0 34px rgba(0,0,0,.13)}
+.inside.right{right:0;border-radius:0 6px 6px 0;box-shadow:inset 22px 0 34px rgba(0,0,0,.13)}
+.inside .inside-kicker{font:700 9px/1 var(--mono);letter-spacing:.18em;color:#7a5a2a;margin-bottom:10px}
+.inside .inside-title{font:700 clamp(.9rem,1.6vw,1.35rem)/1.18 var(--serif);max-width:95%;letter-spacing:-.01em}
+.inside .inside-sub{font-size:11px;line-height:1.4;color:#6b5c49;margin-top:8px;max-width:92%}
+.inside .inside-arrow{margin-top:16px;font:700 11px/1 var(--sans);color:#7a5a2a;border:1px solid rgba(122,90,42,.35);padding:7px 10px;border-radius:999px;background:rgba(255,255,255,.28)}
+.leaf{
+  position:absolute;top:0;left:50%;width:50%;height:100%;
+  transform-origin:left center;transform-style:preserve-3d;
+  transition:transform .9s cubic-bezier(.2,.72,.2,1);will-change:transform;
+}
+.leaf.flipped{transform:rotateY(-180deg)}
+.leaf.flipping{z-index:999!important}
+.leaf .face{
+  position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  background:var(--paper);overflow:hidden;display:flex;align-items:center;justify-content:center;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);
+}
+.leaf .face.back{transform:rotateY(180deg)}
+.leaf .face img{width:100%;height:100%;object-fit:contain;display:block;background:#fff;pointer-events:none}
+.leaf .face::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(0,0,0,.12),transparent 7%,transparent 93%,rgba(0,0,0,.03));
+}
+.leaf .face.back::after{background:linear-gradient(270deg,rgba(0,0,0,.12),transparent 7%,transparent 93%,rgba(0,0,0,.03))}
+.leaf .face.blank{background:
+  radial-gradient(circle at 30% 20%,rgba(255,255,255,.65),transparent 45%),
+  linear-gradient(135deg,#f5efe2,#e7dcc8)}
+.blank-inner{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#7a6a52;text-align:center;padding:10%}
+.blank-inner .big{font:700 clamp(1rem,2vw,1.5rem)/1.1 var(--serif);color:#5c4b36}
+.blank-inner .small{font-size:11px;max-width:220px;line-height:1.45}
+.blank-inner .rule{width:54px;height:1px;background:#b7a88d;margin:4px 0}
+.spine{
+  position:absolute;top:0;bottom:0;left:50%;width:26px;transform:translateX(-50%);
+  z-index:800;pointer-events:none;opacity:.6;
+  background:linear-gradient(90deg,transparent,rgba(0,0,0,.30),rgba(255,255,255,.10),rgba(0,0,0,.30),transparent);
+}
+.book.no-anim .leaf{transition:none!important}
+/* Modo una página */
+.single-stage{position:absolute;inset:0;perspective:2000px;transform-style:preserve-3d}
+.single-page{
+  position:absolute;inset:0;background:#fff;overflow:hidden;border-radius:3px;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.10),inset 18px 0 26px rgba(0,0,0,.06);
+}
+.single-page img{width:100%;height:100%;object-fit:contain;display:block;background:#fff;pointer-events:none}
+.turner{
+  position:absolute;inset:0;transform-style:preserve-3d;transform-origin:left center;
+  transition:transform .82s cubic-bezier(.2,.72,.2,1);z-index:20;pointer-events:none;
+}
+.turner .turn-face{
+  position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  overflow:hidden;background:#fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);
+}
+.turner .turn-face.back{transform:rotateY(180deg);background:
+  radial-gradient(circle at 30% 20%,rgba(255,255,255,.6),transparent 45%),
+  linear-gradient(135deg,#f6f0e4,#e7dcc8)}
+.turner .turn-face img{width:100%;height:100%;object-fit:contain;display:block;background:#fff}
+.turner::after{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s ease;
+  background:linear-gradient(90deg,rgba(0,0,0,.28),transparent 35%);
+}
+.turner.turning::after{opacity:1}
+.page-error{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:20px;text-align:center;color:#8a3b33;background:#fff7f5;font-size:12px;
+}
+/* Controles */
+.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.controls .btn{min-width:104px}
+.slider-wrap{display:flex;align-items:center;gap:10px;flex:1;min-width:220px}
+.slider-wrap input[type=range]{
+  flex:1;min-width:120px;accent-color:var(--accent);height:24px;cursor:pointer;
+}
+#pageLabel{font:700 11.5px/1.2 var(--sans);color:var(--muted);white-space:nowrap;min-width:128px;text-align:center}
+.hint{text-align:center;color:var(--muted);font-size:11.5px;margin:10px 0 0}
+.error-box{
+  margin-top:12px;border:1px solid var(--danger);background:var(--danger-soft);
+  color:var(--danger);border-radius:12px;padding:12px;font-size:13px;
+}
+.error-box strong{display:block;margin-bottom:3px}
+.error-box .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+/* Diagnóstico */
+.diag{padding:0;overflow:hidden}
+.diag summary{
+  cursor:pointer;list-style:none;padding:15px 16px;font:700 13px/1.2 var(--sans);
+  display:flex;align-items:center;gap:8px;
+}
+.diag summary::-webkit-details-marker{display:none}
+.diag summary::after{content:"＋";margin-left:auto;color:var(--muted);font-weight:400}
+.diag[open] summary::after{content:"−"}
+.diag-body{padding:0 16px 16px;border-top:1px solid var(--line)}
+.diag-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:14px 0}
+.diag-item{border:1px solid var(--line);border-radius:10px;background:var(--card-2);padding:9px 10px;min-width:0}
+.diag-item b{display:block;font:700 9.5px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.diag-item span{display:block;font-size:12px;overflow-wrap:anywhere}
+.diag-actions{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.token-row{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.token-row input{
+  flex:1;min-width:220px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;
+  background:var(--bg);color:var(--ink);font:12px var(--mono);
+}
+#diagLog{
+  margin:10px 0 0;padding:10px;border-radius:10px;background:var(--bg-2);color:var(--muted);
+  font:11px/1.45 var(--mono);max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;
+}
+.hash-table{width:100%;border-collapse:collapse;font:11px/1.4 var(--mono);margin-top:8px}
+.hash-table th,.hash-table td{text-align:left;padding:6px 7px;border-bottom:1px solid var(--line);vertical-align:top}
+.hash-table th{color:var(--muted);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase}
+.hash-table td.ok{color:var(--ok);font-weight:700}
+.hash-table td.err{color:var(--danger);font-weight:700}
+.hash-table code{font:10.5px/1.3 var(--mono);overflow-wrap:anywhere}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:26px;line-height:1.6}
+footer a{color:var(--accent)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media (max-width:820px){
+  .wrap{padding:20px 12px 48px}
+  .card{padding:12px;border-radius:15px}
+  .book-stage{padding:20px 8px}
+  .book{width:min(520px,96%)}
+  .book.single{width:min(480px,96%)}
+  .controls .btn{min-width:0;flex:1}
+  .slider-wrap{order:-1;flex-basis:100%;min-width:0}
+  #pageLabel{min-width:0}
+  .iframe-wrap{height:clamp(330px,52vh,480px)}
+  .hero-actions .btn{flex:1}
+}
+@media (prefers-reduced-motion:reduce){
+  .leaf,.turner,.book,.book-stage,.btn{transition:none!important}
+  html{scroll-behavior:auto}
+}
+
+/* Libro virtual: solo se mantienen en el DOM las páginas visibles. */
+#pageTitle{overflow-wrap:anywhere}
+.link-form{display:flex;gap:8px;flex-wrap:wrap}
+.link-form input{flex:1;min-width:180px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:13px var(--mono)}
+.link-form label{width:100%;font-weight:700}
+.viewer-empty{display:flex;align-items:center;justify-content:center;min-height:180px;text-align:center;color:var(--muted)}
+.viewer-empty[hidden]{display:none}
+.book-stage{min-height:300px}
+.v3-book{width:min(1060px,94%);aspect-ratio:1.53;display:flex;position:relative;perspective:2200px;filter:drop-shadow(0 24px 28px rgba(0,0,0,.45));touch-action:pan-y}
+.v3-side{width:50%;height:100%;overflow:hidden;background:var(--paper);display:flex;align-items:center;justify-content:center;position:relative;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.v3-side.left{box-shadow:inset -14px 0 24px rgba(0,0,0,.12),inset 0 0 0 1px rgba(0,0,0,.12)}
+.v3-side.right{box-shadow:inset 14px 0 24px rgba(0,0,0,.12),inset 0 0 0 1px rgba(0,0,0,.12)}
+.v3-side img{width:100%;height:100%;object-fit:contain;display:block}
+.v3-cover{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8%;text-align:center;color:#3b332a;background:radial-gradient(circle at 50% 20%,rgba(255,255,255,.75),transparent 55%),linear-gradient(135deg,#f1e9d8,#d9cdb6)}
+.v3-cover strong{font:700 clamp(.9rem,1.6vw,1.35rem)/1.2 var(--serif);max-width:100%;overflow-wrap:anywhere}
+.v3-cover small{margin-top:10px;color:#6b5c49}
+.v3-placeholder{padding:18px;text-align:center;color:#6b5c49;font-size:13px;overflow-wrap:anywhere}
+.v3-turn-next .right{transform-origin:left center;animation:v3-next .35s ease-out}
+.v3-turn-prev .left{transform-origin:right center;animation:v3-prev .35s ease-out}
+@keyframes v3-next{from{transform:rotateY(-50deg);filter:brightness(.8)}to{transform:rotateY(0);filter:none}}
+@keyframes v3-prev{from{transform:rotateY(50deg);filter:brightness(.8)}to{transform:rotateY(0);filter:none}}
+.v3-book.single{width:min(520px,90%);aspect-ratio:.7677}
+.v3-book.single .v3-side.left{display:none}
+.v3-book.single .v3-side.right{width:100%}
+.diag-line{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+@media(max-width:820px){.v3-book{width:min(480px,96%)}.link-form .btn{flex:1}}
+@media(prefers-reduced-motion:reduce){.v3-side{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="card">
+    <span class="kicker">Control</span>
+    <div class="link-form" id="linkForm">
+      <label for="linkInput">Enlace de Drive</label>
+      <input id="linkInput" type="text" autocomplete="off" spellcheck="false" placeholder="https://drive.google.com/file/d/…/view">
+      <button class="btn primary" id="loadBtn" type="button">Cargar</button>
+    </div>
+    <p class="hint">Usa un PDF público de Google Drive. El enlace se envía a un intermediario público para obtener sus páginas; no incluyas documentos confidenciales.</p>
+  </section>
+
+  <header class="hero">
+    <span class="kicker">Drive → libro hojeable</span>
+    <h1 id="pageTitle">Libro desde Google Drive</h1>
+    <p class="lede">Visor oficial y libro de páginas que se voltean.</p>
+    <div class="hero-meta"><span class="badge" id="heroPages">Sin documento</span><span class="badge">PDF público</span></div>
+    <div class="hero-actions">
+      <button class="btn primary" id="themeBtn" type="button">◐ Modo oscuro</button>
+      <a class="btn" id="openDrive" target="_blank" rel="noopener noreferrer" hidden>Abrir en Drive ↗</a>
+      <a class="btn ghost" href="#libro">Ir al libro ↓</a>
+    </div>
+  </header>
+
+  <section class="card" aria-labelledby="viewerTitle">
+    <div class="card-head"><div><span class="kicker">Fuente oficial</span><h2 id="viewerTitle">Visor de Google Drive</h2></div>
+      <a class="btn small" id="openDrive2" target="_blank" rel="noopener noreferrer" hidden>Abrir en pestaña ↗</a></div>
+    <div id="viewerEmpty" class="viewer-empty">Carga un enlace para mostrar el visor.</div>
+    <div class="iframe-wrap" id="iframeWrap" hidden><iframe id="driveFrame" title="Visor oficial de Google Drive" allow="fullscreen" referrerpolicy="no-referrer" credentialless></iframe></div>
+    <div class="sandbox-note" id="sandboxNote" hidden>El visor de Google no puede ejecutarse con las restricciones de este editor. Abre el enlace de Drive fuera del editor; el libro se carga por separado.</div>
+  </section>
+
+  <section class="card book-card" id="libro" aria-labelledby="bookTitle">
+    <div class="card-head"><div><span class="kicker">Lectura</span><h2 id="bookTitle">Libro de páginas que se voltean</h2></div>
+      <div class="badges"><span class="badge" id="sourceBadge">Esperando enlace</span><span class="badge" id="pageBadge">Sin páginas</span></div></div>
+    <div class="statusbar info" id="statusBar" role="status" aria-live="polite"><span class="sdot"></span><span id="statusText">Pega un enlace público para empezar.</span><span class="progress-wrap" id="progressWrap"><span id="progressBar"></span></span></div>
+    <div class="book-stage" id="stage" aria-label="Libro hojeable: arrastra horizontalmente o usa los botones">
+      <div class="v3-book" id="book" role="region" aria-label="Libro"><div class="v3-side left" id="leftPage"></div><div class="v3-side right" id="rightPage"></div></div>
+    </div>
+    <div class="controls"><button class="btn" id="prevBtn" type="button" disabled>◀ Anterior</button>
+      <div class="slider-wrap"><input id="pageSlider" type="range" min="1" max="1" value="1" disabled aria-label="Ir a una página"><span id="pageLabel">Sin páginas</span></div>
+      <button class="btn primary" id="nextBtn" type="button" disabled>Siguiente ▶</button></div>
+    <p class="hint">Arrastra o usa los botones y las flechas del teclado. En escritorio se ven dos páginas; en móvil, una.</p>
+    <div class="error-box" id="errorBox" hidden><strong id="errorTitle"></strong><span id="errorDetail"></span><div class="row"><button class="btn small" id="errorRetry" type="button">Reintentar</button><a class="btn small" id="errorDrive" target="_blank" rel="noopener noreferrer">Abrir en Drive ↗</a></div></div>
+  </section>
+
+  <details class="card diag" id="diag" open><summary>Diagnóstico</summary>
+    <div class="diag-body"><div class="diag-grid">
+      <div class="diag-item"><b>Archivo</b><span id="diagId">—</span></div>
+      <div class="diag-item"><b>Fuente</b><span id="diagSource">—</span></div>
+      <div class="diag-item"><b>Páginas cargadas</b><span id="diagPages">—</span></div>
+      <div class="diag-item"><b>Tiempos</b><span id="diagTime">—</span></div>
+    </div><p class="diag-line">Se intenta con varios intermediarios gratuitos. Si dejan de estar disponibles se muestra un error y puedes abrir el visor oficial.</p><pre id="diagLog" aria-label="Registro de diagnóstico"></pre></div>
+  </details>
+  <footer>Documento público · Las páginas se obtienen en vivo · HTML, CSS y JavaScript</footer>
+</div>
+<script>
+'use strict';
+
+// Solo se transmiten enlaces a documentos públicos. No se usan cuentas ni claves.
+const providers = [
+  {name:'Raghu', url:u=>'https://cors.raghu.workers.dev/?url='+encodeURIComponent(u)},
+  {name:'cors.dev', url:u=>'https://proxy.cors.dev/'+u},
+  {name:'corsfix', url:u=>'https://proxy.corsfix.com/?'+u}
+];
+const $ = id => document.getElementById(id);
+const cache = new Map();
+const app = {doc:null, seq:0, position:0, theme:'light', log:[]};
+const int = n => Math.round(n);
+const isCurrent = d => app.doc === d && !d.controller.signal.aborted;
+const usableProviders = () => window.origin==='null' ? providers.filter(p=>p.name!=='corsfix') : providers;
+function restrictedFrame() {
+  try { return window.origin==='null' && window!==window.top; } catch (_) { return window.origin==='null'; }
+}
+
+function log(message) {
+  app.log.push(message);
+  if (app.log.length > 30) app.log.shift();
+  $('diagLog').textContent = app.log.join('\n');
+}
+function status(message, type='info') {
+  $('statusText').textContent = message;
+  $('statusBar').className = 'statusbar '+type;
+}
+function badge(message, type='') {
+  $('sourceBadge').className = 'badge'+(type?' '+type:'');
+  $('sourceBadge').textContent = message;
+}
+function error(title, detail) {
+  $('errorTitle').textContent=title;
+  $('errorDetail').textContent=detail;
+  $('errorBox').hidden=false;
+}
+function storageGet(key) { try { return localStorage.getItem(key); } catch (_) { return null; } }
+function storageSet(key,value) { try { localStorage.setItem(key,value); } catch (_) {} }
+
+function parseLink(raw) {
+  let u;
+  try { u=new URL(raw.trim()); } catch (_) { return null; }
+  if (u.protocol !== 'https:' || u.hostname.toLowerCase() !== 'drive.google.com') return null;
+  const m=u.pathname.match(/^\/file\/d\/([\w-]{10,})(?:\/|$)/);
+  const id=m ? m[1] : u.searchParams.get('id');
+  if (!id || !/^[\w-]{10,}$/.test(id)) return null;
+  const key=u.searchParams.get('resourcekey') || u.searchParams.get('resourceKey') || '';
+  if (key && !/^[\w-]+$/.test(key)) return null;
+  const preview=new URL('https://drive.google.com/file/d/'+encodeURIComponent(id)+'/preview');
+  if (key) preview.searchParams.set('resourcekey',key);
+  return {id, key, raw:raw.trim(), preview:preview.href, cacheKey:id+'|'+key};
+}
+
+function validViewerURL(value, path) {
+  const u=new URL(value,'https://drive.google.com/viewer/');
+  if (u.protocol!=='https:' || u.hostname!=='drive.google.com' || u.pathname!==path) throw new Error('Respuesta de Drive no válida');
+  return u.href;
+}
+function previewInfo(text) {
+  const m=text.match(/https:\/\/drive\.google\.com\/viewer\/upload\?[^"\s]+/);
+  if (!m) throw new Error('El visor no publicó las páginas; el archivo puede ser privado o no ser un PDF');
+  const upload=validViewerURL(JSON.parse('"'+m[0]+'"'),'/viewer/upload');
+  let title='Documento de Google Drive';
+  const t=text.match(/<title>([^<]+)<\/title>/i);
+  if (t) {
+    const el=document.createElement('textarea');
+    el.innerHTML=t[1];
+    title=el.value.replace(/\s*-\s*Google Drive\s*$/i,'').trim().slice(0,200)||title;
+  }
+  return {upload,title};
+}
+function googleJSON(text) {
+  const from=text.indexOf('{'), to=text.lastIndexOf('}');
+  if (from<0 || to<from) throw new Error('Respuesta de Drive sin datos');
+  return JSON.parse(text.slice(from,to+1));
+}
+function uploadInfo(text) {
+  const j=googleJSON(text);
+  return {meta:validViewerURL(j.meta,'/viewer/meta'), page:validViewerURL(j.page,'/viewer/img')};
+}
+function metaInfo(text) {
+  const data=googleJSON(text);
+  const total=Number(data.pages);
+  if (!Number.isInteger(total) || total < 1 || total > 10000) throw new Error('Número de páginas no válido');
+  return total;
+}
+
+// Cada etapa prueba varios intermediarios en paralelo y usa la primera respuesta válida.
+async function raceText(doc, target, label, parse) {
+  const choices=usableProviders();
+  const controllers=choices.map(()=>new AbortController());
+  const abortAll=()=>controllers.forEach(c=>c.abort());
+  doc.controller.signal.addEventListener('abort',abortAll,{once:true});
+  const began=performance.now();
+  const tasks=choices.map(async (provider,index)=>{
+    const c=controllers[index];
+    const timer=setTimeout(()=>c.abort(),12000);
+    try {
+      const response=await fetch(provider.url(target),{credentials:'omit',signal:c.signal,referrerPolicy:'no-referrer'});
+      if (!response.ok) throw new Error('HTTP '+response.status);
+      const content=await response.text();
+      return {data:parse(content), provider, index, ms:int(performance.now()-began)};
+    } finally { clearTimeout(timer); }
+  });
+  try {
+    const winner=await Promise.any(tasks);
+    controllers.forEach((c,i)=>{if(i!==winner.index)c.abort()});
+    if (isCurrent(doc)) log(label+': '+winner.provider.name+' · '+winner.ms+' ms');
+    return winner;
+  } catch (e) {
+    if (doc.controller.signal.aborted) throw new DOMException('Cancelado','AbortError');
+    throw new Error('No se pudo obtener '+label.toLowerCase()+' mediante los intermediarios disponibles.');
+  } finally { doc.controller.signal.removeEventListener('abort',abortAll); }
+}
+
+function updateLinks(link) {
+  for (const id of ['openDrive','openDrive2','errorDrive']) {
+    const a=$(id);
+    a.hidden=!link;
+    if (link) a.href=link.raw; else a.removeAttribute('href');
+  }
+  const blocked=!!link && restrictedFrame();
+  $('iframeWrap').hidden=!link || blocked;
+  $('viewerEmpty').hidden=!!link && !blocked;
+  $('viewerEmpty').textContent=blocked?'Visor no disponible dentro del iframe aislado. Abre el enlace en Drive.':'Carga un enlace para mostrar el visor.';
+  $('sandboxNote').hidden=!blocked;
+  $('driveFrame').src=link && !blocked ? link.preview : 'about:blank';
+}
+function setTheme(theme) {
+  app.theme=theme;
+  document.documentElement.dataset.theme=theme;
+  $('themeBtn').textContent=theme==='dark'?'☀ Modo claro':'◐ Modo oscuro';
+  storageSet('drive-book-theme',theme);
+}
+
+function cover(panel, title, sub) {
+  const c=document.createElement('div'); c.className='v3-cover';
+  const t=document.createElement('strong');t.textContent=title;
+  const s=document.createElement('small');s.textContent=sub;
+  c.append(t,s); panel.replaceChildren(c);
+}
+function drawPage(panel, rec, number) {
+  if (rec && (rec.status==='ready' || rec.preview)) {
+    const image=rec.status==='ready'?rec.image:rec.preview;
+    // No desmontar una imagen ya visible en cada actualización de progreso:
+    // algunos navegadores tardan varios fotogramas en volver a pintarla.
+    if (panel.firstElementChild!==image || panel.children.length!==1) panel.replaceChildren(image);
+    return;
+  }
+  const p=document.createElement('div');p.className='v3-placeholder';
+  p.textContent=rec && rec.status==='error'?'No se pudo cargar la página '+number+'. Usa Reintentar.':'Cargando página '+number+'…';
+  panel.replaceChildren(p);
+}
+function mobile() { return innerWidth<=820; }
+function spreadPosition(index) { return index<=0?0:(Math.floor((index+1)/2)*2-1); }
+function drawBook() {
+  const doc=app.doc, book=$('book');
+  book.classList.toggle('single',mobile());
+  if (!doc || !doc.pages.length) {
+    cover($('leftPage'),'Libro desde Drive','Las páginas aparecerán aquí.');
+    cover($('rightPage'),'Sin páginas','Carga un enlace público.');
+    $('pageLabel').textContent='Sin páginas'; $('pageBadge').textContent='Sin páginas';
+    $('prevBtn').disabled=true; $('nextBtn').disabled=true; $('pageSlider').disabled=true;
+    return;
+  }
+  const total=doc.total || doc.pages.length;
+  const pos=Math.max(0,Math.min(app.position,total-1));
+  let label;
+  if (mobile()) {
+    drawPage($('rightPage'),doc.pages[pos],pos+1);
+    label=doc.total?'Página '+(pos+1)+' de '+total:'Página 1 · contando…';
+  } else if (pos===0) {
+    cover($('leftPage'),doc.title || 'Libro desde Drive','Desliza o usa las flechas →');
+    drawPage($('rightPage'),doc.pages[0],1);
+    label=doc.total?'Página 1 de '+total:'Página 1 · contando…';
+  } else {
+    drawPage($('leftPage'),doc.pages[pos],pos+1);
+    if (pos+1<total) drawPage($('rightPage'),doc.pages[pos+1],pos+2);
+    else cover($('rightPage'),'Fin del libro',total+' páginas');
+    label=pos+1<total?'Páginas '+(pos+1)+'–'+(pos+2)+' de '+total:'Página '+(pos+1)+' de '+total;
+  }
+  $('pageLabel').textContent=label; $('pageBadge').textContent=label;
+  $('pageSlider').max=String(total); $('pageSlider').value=String(pos+1);
+  $('pageSlider').disabled=!doc.total || total<2;
+  $('prevBtn').disabled=pos===0;
+  $('nextBtn').disabled=!doc.total || (mobile()?pos>=total-1:pos===0?total<=1:pos+2>=total);
+  $('book').setAttribute('aria-label','Libro. '+label);
+}
+function navigate(direction) {
+  const d=app.doc;
+  if (!d || !d.total) return;
+  const old=app.position;
+  if (mobile()) app.position=Math.max(0,Math.min(d.total-1,old+direction));
+  else if (direction>0) app.position=old===0?Math.min(1,d.total-1):Math.min(old+2,d.total-1);
+  else app.position=old<=1?0:old-2;
+  if (old===app.position) return;
+  drawBook();
+  const book=$('book');book.classList.remove('v3-turn-next','v3-turn-prev');
+  void book.offsetWidth;
+  book.classList.add(direction>0?'v3-turn-next':'v3-turn-prev');
+}
+
+function showProgress(doc) {
+  if (!isCurrent(doc)) return;
+  const total=doc.total;
+  $('diagId').textContent=doc.link.id;
+  $('diagSource').textContent=doc.source || 'Buscando…';
+  $('diagPages').textContent=doc.loaded+' / '+(total || '…');
+  $('diagTime').textContent=(doc.firstMs==null?'Primera página: pendiente':'Primera página: '+(doc.firstMs/1000).toFixed(2)+' s')+
+    (doc.completeMs==null?'':' · completas: '+(doc.completeMs/1000).toFixed(2)+' s');
+  $('heroPages').textContent=total ? total+' páginas' : 'Contando páginas…';
+  if (doc.finished && doc.failed) {
+    status('Carga incompleta: '+doc.loaded+' de '+total+' páginas. Reintenta las que faltan.','warn');
+    badge('Incompleto','warn');
+    error('Faltan páginas','Algunas páginas no pudieron descargarse. Revisa tu conexión o reintenta.');
+  } else if (doc.finished && total) {
+    status('Libro completo: '+doc.loaded+' de '+total+' páginas cargadas.','ok');
+    badge('Completo · '+doc.loaded+'/'+total,'ok');
+    $('errorBox').hidden=true;
+  } else {
+    status('Cargando páginas… '+doc.loaded+' de '+(total || '…')+'.','info');
+    badge('Cargando '+doc.loaded+'/'+(total || '…'),'warn');
+  }
+  $('progressWrap').classList.toggle('on',!!total && !doc.finished);
+  $('progressBar').style.width=total?((doc.loaded/total)*100)+'%':'0%';
+}
+
+async function getImageBlob(doc, remote, firstProvider) {
+  const list=[firstProvider,...usableProviders().filter(p=>p!==firstProvider)];
+  for (const p of list) {
+    if (!isCurrent(doc)) throw new DOMException('Cancelado','AbortError');
+    const ctrl=new AbortController();
+    const abort=()=>ctrl.abort();
+    doc.controller.signal.addEventListener('abort',abort,{once:true});
+    const timer=setTimeout(abort,15000);
+    try {
+      const r=await fetch(p.url(remote),{credentials:'omit',signal:ctrl.signal,referrerPolicy:'no-referrer'});
+      if (!r.ok) throw new Error('HTTP '+r.status);
+      const blob=await r.blob();
+      if (!blob.type.startsWith('image/') || blob.size<200) throw new Error('No es una imagen');
+      return {blob,provider:p};
+    } catch (e) {
+      if (!isCurrent(doc)) throw new DOMException('Cancelado','AbortError');
+      log('Página: '+p.name+' no respondió; probando respaldo.');
+    } finally {
+      clearTimeout(timer);
+      doc.controller.signal.removeEventListener('abort',abort);
+    }
+  }
+  throw new Error('Los intermediarios no devolvieron la imagen.');
+}
+async function loadPage(doc,index) {
+  const rec=doc.pages[index];
+  if (!rec || rec.status==='ready') return;
+  rec.status='loading';
+  try {
+    const remote=new URL(doc.imageBase);
+    remote.searchParams.set('page',String(index));
+    remote.searchParams.set('w','800');
+    remote.searchParams.set('webp','true');
+    const {blob,provider}=await getImageBlob(doc,remote.href,doc.imageProvider);
+    if (!isCurrent(doc)) return;
+    const objectURL=URL.createObjectURL(blob);
+    const image=new Image();image.alt='Página '+(index+1);image.draggable=false;image.decoding='async';
+    try {
+      await new Promise((resolve,reject)=>{
+        image.onload=()=>image.naturalWidth>=50?resolve():reject(new Error('Imagen vacía'));
+        image.onerror=()=>reject(new Error('Imagen ilegible'));
+        image.src=objectURL;
+      });
+      if (image.decode) await image.decode();
+    } catch (e) { URL.revokeObjectURL(objectURL); throw e; }
+    if (!isCurrent(doc)) {URL.revokeObjectURL(objectURL);return;}
+    rec.image=image;rec.objectURL=objectURL;rec.status='ready';rec.provider=provider.name;
+    doc.loaded++;
+    if (index===0 && doc.firstMs==null) doc.firstMs=int(performance.now()-doc.started);
+    if (rec.previewURL) {URL.revokeObjectURL(rec.previewURL);rec.previewURL=null;rec.preview=null;}
+  } catch (e) {
+    if (!isCurrent(doc)) return;
+    rec.status='error';doc.failed++;
+    log('Página '+(index+1)+': '+e.message);
+  }
+  if (isCurrent(doc)) {showProgress(doc);drawBook();}
+}
+function record() {return {status:'waiting',image:null,objectURL:null,preview:null,previewURL:null};}
+
+// La miniatura pública solo adelanta visualmente la página 1; no se cuenta
+// como página terminada y se reemplaza por la imagen real del visor.
+async function loadFastCover(doc) {
+  if (doc.link.key) return; // La miniatura no acepta todas las claves de recurso.
+  const ctrl=new AbortController();
+  const abort=()=>ctrl.abort();
+  doc.controller.signal.addEventListener('abort',abort,{once:true});
+  const timer=setTimeout(abort,8000);
+  let objectURL=null;
+  try {
+    const url='https://lh3.googleusercontent.com/d/'+encodeURIComponent(doc.link.id)+'=w800';
+    const response=await fetch(url,{credentials:'omit',signal:ctrl.signal,referrerPolicy:'no-referrer'});
+    if (!response.ok) return;
+    const blob=await response.blob();
+    if (!blob.type.startsWith('image/') || blob.size<200 || !isCurrent(doc)) return;
+    const rec=doc.pages[0];
+    if (!rec || rec.status==='ready') return;
+    objectURL=URL.createObjectURL(blob);
+    const image=new Image();image.alt='Página 1 (vista rápida)';image.draggable=false;image.decoding='async';
+    await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src=objectURL;});
+    if (image.decode) await image.decode();
+    if (!isCurrent(doc) || rec.status==='ready') return;
+    rec.preview=image;rec.previewURL=objectURL;objectURL=null;
+    if (doc.firstMs==null) doc.firstMs=int(performance.now()-doc.started);
+    log('Primera página: vista rápida de Google; cargando la página completa.');
+    showProgress(doc);drawBook();
+  } catch (_) {
+    // El libro completo sigue por su ruta habitual aunque falle la miniatura.
+  } finally {
+    if (objectURL) URL.revokeObjectURL(objectURL);
+    clearTimeout(timer);
+    doc.controller.signal.removeEventListener('abort',abort);
+  }
+}
+
+function cancelDocument() {
+  const old=app.doc;
+  app.doc=null;
+  if (!old) return;
+  old.controller.abort();
+  if (!old.finished || old.failed || !old.total || old.loaded!==old.total) {
+    for (const page of old.pages) {
+      if(page.objectURL) URL.revokeObjectURL(page.objectURL);
+      if(page.previewURL) URL.revokeObjectURL(page.previewURL);
+    }
+  }
+}
+async function loadLink(raw) {
+  cancelDocument();app.seq++;app.position=0;app.log=[];$('diagLog').textContent='';
+  $('errorBox').hidden=true;$('pageTitle').textContent='Libro desde Google Drive';
+  document.title='Libro desde Google Drive';
+  $('diagId').textContent='—';$('diagSource').textContent='—';$('diagPages').textContent='—';$('diagTime').textContent='—';
+  $('heroPages').textContent='Sin documento';$('progressWrap').classList.remove('on');
+  const link=parseLink(raw);
+  updateLinks(link); drawBook();
+  if (!link) {
+    status('Enlace de Drive no válido.','err');badge('Enlace inválido','err');
+    error('Revisa el enlace','Pega un enlace HTTPS de archivo de Google Drive, por ejemplo /file/d/…/view o /open?id=….');
+    return;
+  }
+  storageSet('drive-book-last-url',link.raw);
+  const saved=cache.get(link.cacheKey);
+  if (saved && saved.finished && !saved.failed) {
+    saved.controller=new AbortController();app.doc=saved;
+    $('pageTitle').textContent=saved.title;document.title=saved.title+' · Libro desde Drive';
+    log('Copia de esta sesión: no se descargaron las páginas de nuevo.');
+    showProgress(saved);drawBook();return;
+  }
+  const doc={link,controller:new AbortController(),pages:[],total:null,loaded:0,failed:0,finished:false,
+    started:performance.now(),firstMs:null,completeMs:null,title:'Documento de Google Drive',source:''};
+  app.doc=doc;
+  doc.pages=[record()];
+  drawBook();
+  loadFastCover(doc);
+  status('Buscando el documento y sus páginas…');badge('Conectando…','warn');
+  $('diagId').textContent=link.id;
+  try {
+    const preview=await raceText(doc,link.preview,'Visor',previewInfo);
+    if (!isCurrent(doc)) return;
+    doc.title=preview.data.title;$('pageTitle').textContent=doc.title;document.title=doc.title+' · Libro desde Drive';
+    const upload=await raceText(doc,preview.data.upload,'Direcciones de páginas',uploadInfo);
+    if (!isCurrent(doc)) return;
+    doc.imageBase=upload.data.page;doc.imageProvider=upload.provider;doc.source=upload.provider.name;
+    showProgress(doc);drawBook();
+    const first=loadPage(doc,0);
+    const meta=await raceText(doc,upload.data.meta,'Recuento de páginas',metaInfo);
+    if (!isCurrent(doc)) return;
+    doc.total=meta.data;
+    while(doc.pages.length<doc.total) doc.pages.push(record());
+    showProgress(doc);drawBook();
+    let next=1;
+    async function worker() {
+      while (isCurrent(doc)) {
+        const n=next++;
+        if(n>=doc.total)return;
+        await loadPage(doc,n);
+        if(n%80===79) await new Promise(resolve=>setTimeout(resolve,0));
+      }
+    }
+    await Promise.all([first,...Array.from({length:Math.min(5,Math.max(0,doc.total-1))},worker)]);
+    if (!isCurrent(doc)) return;
+    doc.finished=true;
+    if (!doc.failed && doc.loaded===doc.total) {
+      doc.completeMs=int(performance.now()-doc.started);
+      cache.set(link.cacheKey,doc);
+      log('Libro completo: '+doc.loaded+'/'+doc.total+' imágenes reales.');
+    }
+    showProgress(doc);drawBook();
+  } catch (e) {
+    if (!isCurrent(doc)) return;
+    // Impide que una descarga tardía sobrescriba el error de esta carga.
+    doc.controller.abort();
+    doc.finished=true;
+    if (!doc.total && !doc.pages[0]?.preview && !doc.pages[0]?.image) doc.pages=[];
+    status('No se pudo cargar el libro completo.','err');badge('No disponible','err');
+    error('No se pudo acceder a todas las páginas','Comprueba que el enlace sea público y corresponda a un PDF. También puede haber fallado el intermediario; prueba Reintentar.');
+    log('Carga detenida: '+e.message);
+    $('diagSource').textContent='No disponible';drawBook();
+  }
+}
+
+$('loadBtn').addEventListener('click',()=>loadLink($('linkInput').value));
+$('linkInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();loadLink($('linkInput').value);}});
+$('errorRetry').addEventListener('click',()=>loadLink($('linkInput').value));
+$('themeBtn').addEventListener('click',()=>setTheme(app.theme==='dark'?'light':'dark'));
+$('prevBtn').addEventListener('click',()=>navigate(-1));
+$('nextBtn').addEventListener('click',()=>navigate(1));
+$('pageSlider').addEventListener('input',e=>{
+  const target=Number(e.target.value)-1;
+  app.position=mobile()?target:spreadPosition(target);drawBook();
+});
+window.addEventListener('resize',()=>{if(app.doc){if(!mobile())app.position=spreadPosition(app.position);drawBook();}});
+window.addEventListener('keydown',e=>{
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
+  if(e.key==='ArrowRight'){e.preventDefault();navigate(1);}
+  if(e.key==='ArrowLeft'){e.preventDefault();navigate(-1);}
+});
+let pointer=null;
+$('stage').addEventListener('pointerdown',e=>{if(e.button===0)pointer={x:e.clientX,y:e.clientY,id:e.pointerId};});
+$('stage').addEventListener('pointerup',e=>{
+  if(!pointer || pointer.id!==e.pointerId)return;
+  const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer=null;
+  if(Math.abs(dx)>45 && Math.abs(dx)>Math.abs(dy))navigate(dx<0?1:-1);
+});
+$('stage').addEventListener('pointercancel',()=>{pointer=null;});
+
+setTheme(storageGet('drive-book-theme') || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+drawBook();
+let initial='';
+try { initial=new URLSearchParams(location.search).get('url') || new URLSearchParams(location.hash.slice(1)).get('url') || ''; } catch (_) {}
+initial=initial || storageGet('drive-book-last-url') || storageGet('driveBookUrl') || '';
+if(initial){$('linkInput').value=initial;loadLink(initial);}
+
+</script>
+</body>
+</html>

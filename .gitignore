@@ -1,0 +1,22 @@
+node_modules/
+__pycache__/
+*.pyc
+.env
+.env.*
+.DS_Store
+
+# Las pruebas locales pueden generar enlaces de Drive y registros de sesión.
+/evidencia/
+/test-results/
+/playwright-report/
+/libro-v3-experimental.html
+*.har
+*.log
+*.pdf
+*.bin
+*.pem
+*.key
+token*.json
+token*.txt
+credentials*.json
+storageState*.json

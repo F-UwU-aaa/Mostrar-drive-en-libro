@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visor y libro del PDF</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
+<style>
+:root{--bg:#f3f6f8;--ink:#0b4a66;--tx:#233;--card:#fff;--ln:#cfdbe2}
+@media(prefers-color-scheme:dark){:root{--bg:#12171a;--ink:#8fd0ec;--tx:#dde8ed;--card:#1b2227;--ln:#33414a}}
+*{box-sizing:border-box}
+body{margin:0;padding:20px 14px 60px;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,sans-serif}
+h1{text-align:center;color:var(--ink);font-size:1.3rem;max-width:760px;margin:0 auto 16px}
+h2{color:var(--ink);font-size:1.1rem;margin:0}
+.box{max-width:760px;margin:0 auto 18px}
+.load{display:grid;gap:8px;background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px}
+.load input[type=text]{width:100%;padding:8px 10px;border:1px solid var(--ln);border-radius:8px;background:transparent;color:inherit}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,.btn{font:inherit;cursor:pointer;border:1px solid var(--ln);background:var(--card);color:inherit;border-radius:8px;padding:6px 12px;text-decoration:none}
+button.on,button.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#st{font-size:.85rem;opacity:.85;min-height:1.3em}
+.pdfv{height:560px;display:flex;flex-direction:column;background:#282828;border-radius:20px;overflow:hidden;color:#e8e8e8}
+.tb{display:flex;align-items:center;gap:6px;padding:8px 12px;flex-wrap:wrap}
+.tb button{background:none;border:0;color:#e8e8e8;font-size:1.05rem;padding:4px 9px;border-radius:50%}
+.tb button:hover{background:#444}
+.tb .nm{flex:1;min-width:80px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.tb input{width:46px;text-align:center;background:#1c1c1c;color:#fff;border:0;border-radius:4px;padding:3px}
+.vb{flex:1;display:flex;min-height:0}
+#side{width:150px;overflow:auto;background:#323232;padding:10px 0;text-align:center}
+#side.off{display:none}
+#side div{margin:0 0 12px;cursor:pointer;font-size:.8rem}
+#side canvas{display:block;margin:0 auto 4px;outline:3px solid transparent}
+#side .cur canvas{outline-color:#8ab4f8}
+#main{flex:1;overflow:auto;background:#1c1c1c;padding:14px;position:relative}
+#main canvas{display:block;margin:0 auto 12px;background:#fff}
+#main iframe{width:100%;height:100%;border:0;background:#fff}
+.bk{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:14px}
+#wrap{display:flex;justify-content:center;margin:12px 0;min-height:200px}
+.pg{background:#fdfcf8;overflow:hidden;box-shadow:inset 0 0 18px rgba(0,0,0,.12)}
+.pg img{width:100%;height:100%;object-fit:contain;display:block}
+.txt{padding:22px 20px;font:12px/1.45 Georgia,serif;color:#222;overflow:auto;text-align:justify}
+.txt h3{font-size:14px;margin:8px 0;color:#0b4a66}
+.txt p{margin:0 0 8px}
+.txt footer{text-align:center;color:#888;font-size:10px;margin-top:10px}
+#code{display:none;width:100%;height:220px;font:12px/1.4 ui-monospace,monospace;background:transparent;color:inherit;border:1px solid var(--ln);border-radius:8px;padding:8px}
+.cover{text-align:center;max-width:420px}
+.cover img{max-width:240px;width:100%;border-radius:4px;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.cover p{font-size:.85rem;opacity:.8;margin:10px 0 0}
+@media(max-width:560px){#side{display:none}.pdfv{height:480px}}
+</style></head>
+<body>
+<h1 id="ttl">Visor y libro del PDF</h1>
+
+<div class="box load">
+  <input type="text" id="u" aria-label="Enlace de Drive" placeholder="https://drive.google.com/file/d/…/view">
+  <!-- Pega aquí la URL /exec de Apps Script (o una URL directa a un .pdf, o una API key de Drive) -->
+  <input type="text" id="k" aria-label="URL de Apps Script, URL directa del PDF o API key" placeholder="URL de Apps Script (/exec), URL directa del .pdf o API key de Drive" value="">
+  <div class="row">
+    <button class="main" id="go">Cargar desde Drive</button>
+    <label class="btn">Elegir PDF…<input type="file" id="f" accept="application/pdf" hidden></label>
+    <a class="btn" id="dd" target="_blank" rel="noopener" href="#">Descargar PDF de Drive</a>
+    <span>y arrástralo aquí</span>
+  </div>
+  <div id="st">Listo para cargar.</div>
+  <details id="dg" style="font-size:.8rem"><summary>Diagnóstico (enlaces de prueba)</summary><div id="dgl"></div></details>
+</div>
+
+<div class="box pdfv" id="viewer">
+  <div class="tb">
+    <button id="bs" aria-label="Mostrar u ocultar barra lateral">☰</button>
+    <span class="nm" id="nm">Sin documento</span>
+    <input id="pn" aria-label="Número de página" value="1"><span>/ <span id="pt">0</span></span>
+    <button id="zo" aria-label="Reducir">−</button><span id="zl">100%</span><button id="zi" aria-label="Acercar">+</button>
+    <button id="fit" aria-label="Ajustar al ancho">⤢</button>
+    <button id="rot" aria-label="Girar a la izquierda">↺</button>
+    <button id="dl" aria-label="Descargar">⭳</button>
+  </div>
+  <div class="vb"><div id="side"></div><div id="main"></div></div>
+</div>
+
+<div class="box bk">
+  <div class="row"><h2>Libro</h2>
+    <button id="m1" class="on">Páginas</button><button id="m2">Texto (HTML)</button>
+    <span style="flex:1"></span>
+    <button id="pv" aria-label="Página anterior">◀</button><span id="bc">0 / 0</span><button id="nx" aria-label="Página siguiente">▶</button>
+    <button id="vh">Ver HTML</button>
+  </div>
+  <div id="wrap"><div id="book"><p style="opacity:.7">El libro aparece aquí cuando se pueda leer el PDF.</p></div></div>
+  <div class="row" id="cr" style="display:none"><button id="cp">Copiar HTML</button></div>
+  <textarea id="code" readonly aria-label="HTML del libro"></textarea>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+let pdf,bytes,nombre='documento.pdf',zoom=1,rot=0,flip,mode='img',imgs=[],txts=[];
+const log=m=>$('#st').textContent=m;
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const idOf=u=>(u.match(/[-\w]{25,}/)||[])[0];
+const isPdf=b=>String.fromCharCode(b[0],b[1],b[2],b[3])==='%PDF';
+
+async function grab(url,ms){
+  const r=await fetch(url,{signal:AbortSignal.timeout(ms||12000)});
+  if(!r.ok)throw new Error(r.status);
+  const b=new Uint8Array(await r.arrayBuffer());
+  if(!isPdf(b))throw new Error('no es PDF');
+  return b;
+}
+async function grabB64(url){
+  const r=await fetch(url,{signal:AbortSignal.timeout(90000)});
+  if(!r.ok)throw new Error(r.status);
+  const bin=atob((await r.text()).trim());
+  const b=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);
+  if(!isPdf(b))throw new Error('no es PDF');
+  return b;
+}
+function portada(id){
+  $('#wrap').innerHTML=`<div class="cover"><img alt="Portada del PDF" src="https://drive.google.com/thumbnail?id=${id}&sz=w600" onerror="this.remove()"><p>El navegador no deja copiar las páginas del visor de Drive (es otro dominio). Para armar el libro completo usa la URL de Apps Script, o descarga el PDF y arrástralo a esta página.</p></div>`;
+}
+
+const W=1000;
+const tpl=[
+ (id,n)=>`https://drive.google.com/viewerng/img?id=${id}&page=${n}&skiphighlight=true&w=${W}&webp=true`,
+ (id,n)=>`https://drive.google.com/viewerng/img?id=${id}&page=${n}&skiphighlight=true&w=${W}`,
+ (id,n)=>`https://docs.google.com/viewerng/img?id=${id}&page=${n}&skiphighlight=true&w=${W}&webp=true`,
+ (id,n)=>`https://drive.google.com/viewerng/img?id=${id}&authuser=0&page=${n}&skiphighlight=true&w=${W}`
+];
+function sonda(u,ms=15000){return new Promise(res=>{const i=new Image();i.referrerPolicy='no-referrer';const t=setTimeout(()=>{i.src='';res(null)},ms);i.onload=()=>{clearTimeout(t);res(i.naturalWidth>50?i:null)};i.onerror=()=>{clearTimeout(t);res(null)};i.src=u})}
+async function porImagenes(id){
+  const r=await Promise.all(tpl.map((t,k)=>sonda(t(id,0)).then(i=>({k,i}))));
+  const ok=r.find(x=>x.i);
+  if(!ok)throw new Error('sin plantilla');
+  const f=tpl[ok.k];
+  const out=[{u:ok.i.src,r:ok.i.naturalWidth/ok.i.naturalHeight}];
+  for(let n=1;n<80;n+=4){
+    const lote=await Promise.all([0,1,2,3].map(j=>sonda(f(id,n+j))));
+    let fin=false;
+    for(const i of lote){if(!i){fin=true;break}out.push({u:i.src,r:i.naturalWidth/i.naturalHeight})}
+    if(fin)break;
+  }
+  return out;
+}
+function usarImagenes(im){
+  imgs=im;txts=[];$('#pt').textContent=im.length;
+  $('#code').value='<!-- Libro armado con imágenes del visor de Drive: no hay texto extraíble -->';
+  armar();
+  log(`Libro armado con ${im.length} páginas tomadas del visor de Drive (solo imagen, sin texto).`);
+}
+
+async function cargar(){
+  const id=idOf($('#u').value),k=$('#k').value.trim();
+  if(!id){log('No encuentro el ID del archivo en el enlace.');return}
+  const dir=`https://drive.google.com/uc?export=download&id=${id}`;
+  $('#dd').href=dir;
+  // 1) Visor de Drive al instante
+  $('#nm').textContent='Vista de Drive';
+  $('#main').innerHTML=`<iframe src="https://drive.google.com/file/d/${id}/preview" title="Vista previa de Drive" allow="autoplay"></iframe>`;
+  $('#dgl').innerHTML=tpl.map((t,k)=>`<div><a target="_blank" rel="noopener" href="${t(id,0)}">Plantilla ${k+1}, página 1</a></div>`).join('');
+  let mostrado=false;
+  const imgP=porImagenes(id).then(im=>{if(!pdf&&im.length){usarImagenes(im);mostrado=true}}).catch(()=>{});
+  // 2) Todas las rutas para leer los bytes, en paralelo
+  const d=[dir,`https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`];
+  const c=[];
+  if(/^https?:/.test(k)){
+    if(/script\.google(usercontent)?\.com/.test(k))c.push(grabB64(k+(k.includes('?')?'&':'?')+'id='+id));
+    else c.push(grab(k,30000)); // URL directa a un .pdf (GitHub raw, tu WordPress, etc.)
+  }else if(k)c.push(grab(`https://www.googleapis.com/drive/v3/files/${id}?alt=media&key=${k}`,30000));
+  d.forEach(x=>c.push(grab(x)));
+  ['https://corsproxy.io/?url=','https://api.allorigins.win/raw?url=','https://api.codetabs.com/v1/proxy?quest=','https://thingproxy.freeboard.io/fetch/'].forEach(p=>d.forEach(x=>c.push(grab(p+encodeURIComponent(x)))));
+  log(`Visor de Drive cargado. Probando ${c.length} rutas en paralelo para leer el PDF…`);
+  let b;
+  try{b=await Promise.any(c)}
+  catch(e){await imgP;if(!mostrado){log('Ni los bytes ni las imágenes del visor se pudieron leer. Abre los enlaces del Diagnóstico y dime qué muestra cada uno.');portada(id)}return}
+  await abrir(b,'Documento de Drive.pdf');
+}
+
+async function abrir(b,n){
+  bytes=b;nombre=n;
+  pdf=await pdfjsLib.getDocument({data:b.slice(),isEvalSupported:false}).promise;
+  $('#nm').textContent=n;$('#ttl').textContent=n.replace(/\.pdf$/i,'').replace(/_/g,' ');
+  $('#pt').textContent=pdf.numPages;zoom=1;rot=0;
+  log('Documento cargado. Generando visor y libro…');
+  await pintar();await miniaturas();await libro();
+  log(`Listo: ${pdf.numPages} páginas.`);
+}
+
+async function pintar(){
+  const m=$('#main');m.innerHTML='';
+  const r=devicePixelRatio||1;
+  for(let i=1;i<=pdf.numPages;i++){
+    const p=await pdf.getPage(i);
+    const w=p.getViewport({scale:1,rotation:rot}).width;
+    const s=(m.clientWidth-30)/w*zoom;
+    const v=p.getViewport({scale:s,rotation:rot});
+    const c=document.createElement('canvas');
+    c.id='p'+i;c.width=v.width*r;c.height=v.height*r;
+    c.style.width=v.width+'px';c.style.height=v.height+'px';
+    m.appendChild(c);
+    await p.render({canvasContext:c.getContext('2d'),viewport:p.getViewport({scale:s*r,rotation:rot})}).promise;
+  }
+  $('#zl').textContent=Math.round(zoom*100)+'%';
+}
+async function miniaturas(){
+  const s=$('#side');s.innerHTML='';
+  for(let i=1;i<=pdf.numPages;i++){
+    const p=await pdf.getPage(i);
+    const sc=108/p.getViewport({scale:1}).width,v=p.getViewport({scale:sc});
+    const c=document.createElement('canvas');c.width=v.width;c.height=v.height;
+    await p.render({canvasContext:c.getContext('2d'),viewport:v}).promise;
+    const d=document.createElement('div');d.dataset.n=i;d.append(c,i);
+    d.onclick=()=>ir(i);s.appendChild(d);
+  }
+  marcar(1);
+}
+const marcar=n=>{document.querySelectorAll('#side div').forEach(d=>d.classList.toggle('cur',+d.dataset.n===n));$('#pn').value=n};
+function ir(n){
+  n=Math.max(1,Math.min(pdf.numPages,+n||1));
+  const c=$('#p'+n);if(c)$('#main').scrollTo({top:c.offsetTop-10,behavior:'smooth'});
+  marcar(n);
+}
+$('#main').onscroll=()=>{
+  let cur=1;const m=$('#main');
+  m.querySelectorAll('canvas').forEach(c=>{if(c.offsetTop-m.scrollTop<m.clientHeight/3)cur=+c.id.slice(1)});
+  marcar(cur);
+};
+
+function aHtml(tc){
+  const L=[];let y0=null;
+  for(const it of tc.items){
+    if(y0===null&&!it.str.trim())continue;
+    const y=it.transform[5];
+    if(y0===null||Math.abs(y-y0)>3){L.push({y,h:it.height||10,t:it.str});y0=y}else L[L.length-1].t+=it.str;
+  }
+  const hs=L.map(l=>l.h).sort((a,b)=>a-b),med=hs[hs.length>>1]||10;
+  let o='',par='',prev=null;
+  const fl=()=>{if(par.trim())o+='<p>'+par.trim()+'</p>';par=''};
+  for(const l of L){
+    const t=esc(l.t.trim());if(!t)continue;
+    if(l.h>med*1.15){fl();o+='<h3>'+t+'</h3>'}
+    else{if(prev!==null&&prev-l.y>l.h*1.9)fl();par+=t+' '}
+    prev=l.y;
+  }
+  fl();return o;
+}
+async function libro(){
+  imgs=[];txts=[];
+  for(let i=1;i<=pdf.numPages;i++){
+    const p=await pdf.getPage(i),v=p.getViewport({scale:1.5});
+    const c=document.createElement('canvas');c.width=v.width;c.height=v.height;
+    await p.render({canvasContext:c.getContext('2d'),viewport:v}).promise;
+    imgs.push({u:c.toDataURL('image/jpeg',.85),r:v.width/v.height});
+    txts.push(aHtml(await p.getTextContent()));
+  }
+  $('#code').value='<section class="libro">\n'+txts.map((t,i)=>`  <article class="pagina" data-pagina="${i+1}">\n    ${t}\n  </article>`).join('\n')+'\n</section>';
+  armar();
+}
+function armar(){
+  try{flip&&flip.destroy()}catch(e){}
+  $('#wrap').innerHTML='<div id="book"></div>';
+  const n=imgs.length,els=[];
+  for(let i=0;i<n;i++){
+    const d=document.createElement('div');d.className='pg';
+    if(i===0||i===n-1)d.dataset.density='hard';
+    if(mode==='img')d.innerHTML=`<img alt="Página ${i+1}" src="${imgs[i].u}">`;
+    else{d.classList.add('txt');d.innerHTML=`<article data-pagina="${i+1}">${txts[i]||'<p>(Sin texto: página escaneada)</p>'}<footer>${i+1}</footer></article>`}
+    els.push(d);
+  }
+  const W=420,H=Math.round(W/imgs[0].r);
+  flip=new St.PageFlip($('#book'),{width:W,height:H,size:'stretch',minWidth:240,maxWidth:520,minHeight:300,maxHeight:900,showCover:true,usePortrait:true,maxShadowOpacity:.5,mobileScrollSupport:false});
+  flip.loadFromHTML(els);
+  $('#bc').textContent=`1 / ${n}`;
+  flip.on('flip',e=>$('#bc').textContent=`${e.data+1} / ${n}`);
+}
+
+$('#go').onclick=cargar;
+$('#f').onchange=async e=>{const f=e.target.files[0];if(f)abrir(new Uint8Array(await f.arrayBuffer()),f.name)};
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',async e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f&&/pdf/i.test(f.type))abrir(new Uint8Array(await f.arrayBuffer()),f.name)});
+$('#bs').onclick=()=>$('#side').classList.toggle('off');
+$('#zi').onclick=()=>{zoom=Math.min(4,zoom+.25);pdf&&pintar()};
+$('#zo').onclick=()=>{zoom=Math.max(.25,zoom-.25);pdf&&pintar()};
+$('#fit').onclick=()=>{zoom=1;pdf&&pintar()};
+$('#rot').onclick=()=>{rot=(rot+270)%360;pdf&&pintar()};
+$('#pn').onchange=e=>pdf&&ir(e.target.value);
+$('#dl').onclick=()=>{if(!bytes)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));a.download=nombre;a.click()};
+$('#m1').onclick=()=>{mode='img';$('#m1').classList.add('on');$('#m2').classList.remove('on');imgs.length&&armar()};
+$('#m2').onclick=()=>{mode='txt';$('#m2').classList.add('on');$('#m1').classList.remove('on');imgs.length&&armar()};
+$('#pv').onclick=()=>flip&&flip.flipPrev();
+$('#nx').onclick=()=>flip&&flip.flipNext();
+$('#vh').onclick=()=>{const c=$('#code'),s=c.style.display==='block';c.style.display=s?'none':'block';$('#cr').style.display=s?'none':'flex'};
+$('#cp').onclick=()=>navigator.clipboard.writeText($('#code').value).then(()=>log('HTML copiado.'));
+if ($('#u').value) cargar();
+</script>
+</body></html>
